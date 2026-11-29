@@ -1,0 +1,43 @@
+---
+name: Archive flake inputs
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - flake.lock
+      - dev/flake.lock
+      - lock/flake.lock
+  pull_request:
+    branches:
+      - main
+    paths:
+      - flake.lock
+      - dev/flake.lock
+      - lock/flake.lock
+
+jobs:
+  archive-flake-inputs:
+    name: Archive flake inputs
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Install Lix
+        uses: canidae-solutions/lix-quick-install-action@8ccd1622179c3881955a55d538670c43e4e22c06 # v5
+
+      - name: Nix cache (cachix)
+        uses: cachix/cachix-action@38b082610b782e7e93e209c35fd730d399dee866 # v17
+        with:
+          useDaemon: true
+          name: terlar
+          authToken: '${{ secrets.CACHIX_AUTH_TOKEN }}'
+          extraPullNames: nix-community
+
+      - name: Archive flake inputs
+        run: |
+          nix flake archive --json
+          nix flake archive --json ./dev
+          nix flake archive --json ./lock
