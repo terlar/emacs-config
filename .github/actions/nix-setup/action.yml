@@ -36,6 +36,10 @@ runs:
         name: terlar
         skipPush: ${{ inputs.skipPush }}
         useDaemon: true
+    - if: hashFiles('lock/archive.lock') != ''
+      name: Prefetch archive lock
+      run: 'nix eval --impure --json --expr ''builtins.mapAttrs (_: v: (builtins.fetchTree v.archive).outPath) (builtins.fromJSON (builtins.readFile ./lock/archive.lock))'' >/dev/null || echo ''::warning::archive lock prefetch failed'''
+      shell: bash
     - if: inputs.nixCache == 'true' && inputs.saveNixCache == 'true'
       name: Cache Nix fetches and evaluations
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9

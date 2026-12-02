@@ -126,6 +126,14 @@ in
           }
           {
             github-actions = {
+              name = "Prefetch archive lock";
+              "if" = "hashFiles('lock/archive.lock') != ''";
+              run = "nix eval --impure --json --expr 'builtins.mapAttrs (_: v: (builtins.fetchTree v.archive).outPath) (builtins.fromJSON (builtins.readFile ./lock/archive.lock))' >/dev/null || echo '::warning::archive lock prefetch failed'";
+              shell = "bash";
+            };
+          }
+          {
+            github-actions = {
               name = "Cache Nix fetches and evaluations";
               "if" = "inputs.nixCache == 'true' && inputs.saveNixCache == 'true'";
               uses = actions.cache;
