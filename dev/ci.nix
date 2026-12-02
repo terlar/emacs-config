@@ -106,7 +106,7 @@ in
               name = "Install Nix";
               uses = actions.install-nix;
               "with" = {
-                install_url = "https://releases.nixos.org/nix/nix-2.33.0/install";
+                install_url = "https://releases.nixos.org/nix/nix-2.36.0/install";
                 github_access_token = inputs.githubToken;
                 extra_nix_config = "accept-flake-config = true";
               };
