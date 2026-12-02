@@ -29,4 +29,28 @@
   nix: {
     enabled: true,
   },
+  customManagers: [
+    {
+      customType: "regex",
+      description: "Update Nix installer in dev/ci.nix",
+      managerFilePatterns: ["/^dev/ci\\.nix$/"],
+      matchStrings: [
+        "install_url = \"https://releases\\.nixos\\.org/nix/nix-(?<currentValue>[^/]+)/install\";",
+      ],
+      depNameTemplate: "NixOS/nix",
+      datasourceTemplate: "github-tags",
+      versioningTemplate: "semver",
+    },
+    {
+      customType: "regex",
+      description: "Update Nix installer in generated nix-setup action",
+      managerFilePatterns: ["/^\\.github/actions/nix-setup/action\\.yml$/"],
+      matchStrings: [
+        "install_url: https://releases\\.nixos\\.org/nix/nix-(?<currentValue>[^/]+)/install",
+      ],
+      depNameTemplate: "NixOS/nix",
+      datasourceTemplate: "github-tags",
+      versioningTemplate: "semver",
+    },
+  ],
 }

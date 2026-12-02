@@ -101,7 +101,6 @@ in
               uses = actions.install-nix;
               "with" = {
                 install_url = "https://releases.nixos.org/nix/nix-2.33.0/install";
-                install_sha256 = "46d1cf69bf3ee7db6d7960af2ce819c129c9d628d3cb2488928609b3e8556eed";
                 github_access_token = inputs.githubToken;
                 extra_nix_config = "accept-flake-config = true";
               };
