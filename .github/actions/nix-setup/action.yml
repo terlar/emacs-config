@@ -11,6 +11,10 @@ inputs:
     default: "true"
     description: Cache Nix fetches and evaluations (~/.cache/nix)
     required: false
+  saveNixCache:
+    default: "true"
+    description: Save Nix fetches and evaluations cache on miss
+    required: false
   skipPush:
     default: "false"
     description: Do not push to the cache
@@ -32,9 +36,16 @@ runs:
         name: terlar
         skipPush: ${{ inputs.skipPush }}
         useDaemon: true
-    - if: inputs.nixCache == 'true'
+    - if: inputs.nixCache == 'true' && inputs.saveNixCache == 'true'
       name: Cache Nix fetches and evaluations
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        key: nix-${{ runner.os }}-${{ hashFiles('flake.lock', 'dev/flake.lock', 'lock/flake.lock') }}
+        path: ~/.cache/nix
+        restore-keys: nix-${{ runner.os }}-
+    - if: inputs.nixCache == 'true' && inputs.saveNixCache != 'true'
+      name: Restore Nix fetches and evaluations
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
       with:
         key: nix-${{ runner.os }}-${{ hashFiles('flake.lock', 'dev/flake.lock', 'lock/flake.lock') }}
         path: ~/.cache/nix
