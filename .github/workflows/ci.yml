@@ -1,80 +1,119 @@
----
+concurrency:
+  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: ./.github/actions/nix-setup
+        with:
+          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+      - run: |
+          out=$(nix eval --raw .#packages.x86_64-linux.default.outPath)
+          if nix path-info --option narinfo-cache-negative-ttl 0 --store https://terlar.cachix.org "$out" >/dev/null 2>&1; then
+            echo "cached: $out"
+            exit 0
+          fi
+          nix build --print-build-logs --show-trace .#packages.x86_64-linux.default
+  check-build-config:
+    name: Check build-config
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: ./.github/actions/nix-setup
+        with:
+          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+      - run: |
+          out=$(nix eval --raw .#checks.x86_64-linux.build-config.outPath)
+          if nix path-info --option narinfo-cache-negative-ttl 0 --store https://terlar.cachix.org "$out" >/dev/null 2>&1; then
+            echo "cached: $out"
+            exit 0
+          fi
+          nix build --print-build-logs --show-trace .#checks.x86_64-linux.build-config
+  check-build-config-pgtk:
+    name: Check build-config-pgtk
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: ./.github/actions/nix-setup
+        with:
+          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+      - run: |
+          out=$(nix eval --raw .#checks.x86_64-linux.build-config-pgtk.outPath)
+          if nix path-info --option narinfo-cache-negative-ttl 0 --store https://terlar.cachix.org "$out" >/dev/null 2>&1; then
+            echo "cached: $out"
+            exit 0
+          fi
+          nix build --print-build-logs --show-trace .#checks.x86_64-linux.build-config-pgtk
+  check-build-env:
+    name: Check build-env
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: ./.github/actions/nix-setup
+        with:
+          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+      - run: |
+          out=$(nix eval --raw .#checks.x86_64-linux.build-env.outPath)
+          if nix path-info --option narinfo-cache-negative-ttl 0 --store https://terlar.cachix.org "$out" >/dev/null 2>&1; then
+            echo "cached: $out"
+            exit 0
+          fi
+          nix build --print-build-logs --show-trace .#checks.x86_64-linux.build-env
+  check-build-env-pgtk:
+    name: Check build-env-pgtk
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: ./.github/actions/nix-setup
+        with:
+          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+      - run: |
+          out=$(nix eval --raw .#checks.x86_64-linux.build-env-pgtk.outPath)
+          if nix path-info --option narinfo-cache-negative-ttl 0 --store https://terlar.cachix.org "$out" >/dev/null 2>&1; then
+            echo "cached: $out"
+            exit 0
+          fi
+          nix build --print-build-logs --show-trace .#checks.x86_64-linux.build-env-pgtk
+  check-build-home-configuration:
+    name: Check build-home-configuration
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: ./.github/actions/nix-setup
+        with:
+          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+      - run: |
+          out=$(nix eval --raw .#checks.x86_64-linux.build-home-configuration.outPath)
+          if nix path-info --option narinfo-cache-negative-ttl 0 --store https://terlar.cachix.org "$out" >/dev/null 2>&1; then
+            echo "cached: $out"
+            exit 0
+          fi
+          nix build --print-build-logs --show-trace .#checks.x86_64-linux.build-home-configuration
+  pre-commit:
+    env:
+      GITHUB_EVENT_BEFORE: ${{ github.event.before }}
+    if: ${{ github.event_name == 'pull_request' }}
+    name: Pre-commit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: ./.github/actions/nix-setup
+        with:
+          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+          nixCache: "false"
+      - name: Enter profile pre-commit
+        uses: ./.github/actions/profile-enter
+        with:
+          profile: pre-commit
+      - run: pre-commit-ci
 name: CI
-
-on:
-  push:
-    branches:
-      - main
+"on":
   pull_request:
     branches:
       - main
-
-jobs:
-  prepare:
-    name: Prepare
-    runs-on: ubuntu-latest
-    outputs:
-      checks: ${{ steps.checks.outputs.checks }}
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      - name: Install Lix
-        uses: canidae-solutions/lix-quick-install-action@8ccd1622179c3881955a55d538670c43e4e22c06 # v5
-
-      - name: Find checks
-        id: checks
-        run: |
-          nix eval --json --apply builtins.attrNames .#checks.x86_64-linux | sed 's|^|checks=|' >>$GITHUB_OUTPUT
-          echo $GITHUB_OUTPUT
-
-  check:
-    name: Check
-    needs:
-      - prepare
-    strategy:
-      fail-fast: false
-      matrix:
-        check: ${{ fromJSON(needs.prepare.outputs.checks) }}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      - name: Install Lix
-        uses: canidae-solutions/lix-quick-install-action@8ccd1622179c3881955a55d538670c43e4e22c06 # v5
-
-      - name: Nix cache (cachix)
-        uses: cachix/cachix-action@38b082610b782e7e93e209c35fd730d399dee866 # v17
-        with:
-          useDaemon: true
-          name: terlar
-          authToken: '${{ secrets.CACHIX_AUTH_TOKEN }}'
-          extraPullNames: nix-community
-
-      - name: Run check
-        run: nix build --print-build-logs --show-trace .#checks.x86_64-linux.${{ matrix.check }}
-
-  build:
-    name: Build
-    strategy:
-      matrix:
-        os: [ubuntu-latest]
-    runs-on: ${{ matrix.os }}
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      - name: Install Lix
-        uses: canidae-solutions/lix-quick-install-action@8ccd1622179c3881955a55d538670c43e4e22c06 # v5
-
-      - name: Nix cache (cachix)
-        uses: cachix/cachix-action@38b082610b782e7e93e209c35fd730d399dee866 # v17
-        with:
-          useDaemon: true
-          name: terlar
-          authToken: '${{ secrets.CACHIX_AUTH_TOKEN }}'
-          extraPullNames: nix-community
-
-      - name: Build default package
-        run: nix build --print-build-logs --show-trace
+  push:
+    branches:
+      - main

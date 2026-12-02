@@ -3,6 +3,9 @@
 {
   imports = [
     inputs.dev-flake.flakeModule
+    inputs.first-ci-kit.flakeModules.default
+    inputs.first-ci-kit.flakeModules.git-hooks
+    ./ci.nix
     ./test-home-configuration.nix
   ];
 
@@ -19,9 +22,20 @@
         settings.formatter.nixfmt.excludes = [ "lock/**/*.nix" ];
       };
 
+      # Generator hook needs nix, unavailable in the flake check sandbox.
+      pre-commit.check.enable = false;
+
       pre-commit.settings.hooks = {
         conform.enable = true;
         statix.settings.ignore = [ "lock" ];
+        first-ci-kit-gen-github-actions = {
+          enable = true;
+          files = "^(dev/ci\\.nix|dev/flake\\.lock)$";
+        };
+        first-ci-kit-profile-registry = {
+          enable = true;
+          files = "^(flake\\.(nix|lock)|dev/.*)$";
+        };
       };
 
       devshells.default = {
@@ -57,6 +71,11 @@
       };
 
       packages = {
+        pre-commit-ci = pkgs.callPackage ./packages/pre-commit-ci/package.nix {
+          pre-commit = config.pre-commit.settings.package;
+          pre-commit-config = config.pre-commit.settings.configFile;
+        };
+
         default = pkgs.writeShellApplication {
           name = "test-emacs-config";
           runtimeInputs = [
