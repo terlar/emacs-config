@@ -22,6 +22,7 @@ let
     {
       skipPush ? false,
       nixCache ? true,
+      saveNixCache ? true,
       githubToken ? null,
     }:
     {
@@ -31,6 +32,7 @@ let
       }
       // lib.optionalAttrs skipPush { inherit skipPush; }
       // lib.optionalAttrs (!nixCache) { nixCache = false; }
+      // lib.optionalAttrs (!saveNixCache) { saveNixCache = false; }
       // lib.optionalAttrs (githubToken != null) { inherit githubToken; };
     };
 in
@@ -59,7 +61,7 @@ in
             onPush = true;
             onMergeRequest = true;
           };
-          steps = [ (nixSetup { }) ];
+          steps = [ (nixSetup { saveNixCache = false; }) ];
         };
       };
     };
@@ -85,6 +87,10 @@ in
         };
         nixCache = {
           description = "Cache Nix fetches and evaluations (~/.cache/nix)";
+          default = true;
+        };
+        saveNixCache = {
+          description = "Save Nix fetches and evaluations cache on miss";
           default = true;
         };
         githubToken = {
@@ -121,8 +127,20 @@ in
           {
             github-actions = {
               name = "Cache Nix fetches and evaluations";
-              "if" = "inputs.nixCache == 'true'";
+              "if" = "inputs.nixCache == 'true' && inputs.saveNixCache == 'true'";
               uses = actions.cache;
+              "with" = {
+                path = "~/.cache/nix";
+                key = "nix-\${{ runner.os }}-\${{ hashFiles('flake.lock', 'dev/flake.lock', 'lock/flake.lock') }}";
+                restore-keys = "nix-\${{ runner.os }}-";
+              };
+            };
+          }
+          {
+            github-actions = {
+              name = "Restore Nix fetches and evaluations";
+              "if" = "inputs.nixCache == 'true' && inputs.saveNixCache != 'true'";
+              uses = "actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9";
               "with" = {
                 path = "~/.cache/nix";
                 key = "nix-\${{ runner.os }}-\${{ hashFiles('flake.lock', 'dev/flake.lock', 'lock/flake.lock') }}";
