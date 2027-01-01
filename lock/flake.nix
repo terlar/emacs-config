@@ -720,6 +720,18 @@
       repo = "plz.el";
       type = "github";
     };
+    plz-event-source = {
+      flake = false;
+      owner = "r0man";
+      repo = "plz-event-source";
+      type = "github";
+    };
+    plz-media-type = {
+      flake = false;
+      owner = "r0man";
+      repo = "plz-media-type";
+      type = "github";
+    };
     pomm = {
       flake = false;
       owner = "SqrtMinusOne";

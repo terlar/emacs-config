@@ -1920,6 +1920,38 @@
         "type": "github"
       }
     },
+    "plz-event-source": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798828403,
+        "narHash": "sha256-lCKHlNAVOdbNECbMwNs6xeB94R7jJ63+mYBncOGILUI=",
+        "owner": "r0man",
+        "repo": "plz-event-source",
+        "rev": "3b7c626765d9317ee021b1f21661fe5929795670",
+        "type": "github"
+      },
+      "original": {
+        "owner": "r0man",
+        "repo": "plz-event-source",
+        "type": "github"
+      }
+    },
+    "plz-media-type": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798714385,
+        "narHash": "sha256-FVznrbuWjLu8nGlyz3+4TG92pddn3WGBC8OxuI3RaA8=",
+        "owner": "r0man",
+        "repo": "plz-media-type",
+        "rev": "e8bd9489e093b98c15bae376aa571b5be5b101f3",
+        "type": "github"
+      },
+      "original": {
+        "owner": "r0man",
+        "repo": "plz-media-type",
+        "type": "github"
+      }
+    },
     "pomm": {
       "flake": false,
       "locked": {
@@ -2170,6 +2202,8 @@
         "parseedn": "parseedn",
         "pdf-tools": "pdf-tools",
         "plz": "plz",
+        "plz-event-source": "plz-event-source",
+        "plz-media-type": "plz-media-type",
         "pomm": "pomm",
         "popper": "popper",
         "puni": "puni",
