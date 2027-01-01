@@ -1,0 +1,2 @@
+(plz-event-source :fetcher github
+                  :repo "r0man/plz-event-source")

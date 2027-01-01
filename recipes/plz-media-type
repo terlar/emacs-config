@@ -1,0 +1,2 @@
+(plz-media-type :fetcher github
+                :repo "r0man/plz-media-type")
